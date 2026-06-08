@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>WanderNTHU</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    .info-box {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 9999;
+      background: white;
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+      width: 300px;
+    }
+
+    .info-box h2 {
+      margin-top: 0;
+    }
+
+    select, input, button {
+      margin-top: 8px;
+      padding: 6px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .map-container {
+      width: 100vw;
+      height: 100vh;
+    }
+    .route-stats {
+      margin-top: 10px;
+      padding: 8px;
+      background: #f3f6f4;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .route-stats p {
+      margin: 4px 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="info-box">
+    <h2>WanderNTHU</h2>
+
+    <p><b>{{ route_data.name }}</b></p>
+    <p>{{ route_data.description }}</p>
+    <p>A curated walking route around NTHU.</p>
+  <div class="route-stats">
+    <p>📏 Distance: {{ distance }} km</p>
+    <p>⏱ Suggested Time: {{ route_data.time }}</p>
+    <p>⛰ Steepness: {{ route_data.steepness }}</p>
+  </div>
+  <form method="POST">
+  <label>Choose a route:</label>
+  <select name="route">
+    <option value="relax_1" {% if selected_route == "relax_1" %}selected{% endif %}>
+      Relax Route 1
+    </option>
+
+    <option value="relax_2" {% if selected_route == "relax_2" %}selected{% endif %}>
+      Relax Route 2
+    </option>
+
+    <option value="nature_1" {% if selected_route == "nature_1" %}selected{% endif %}>
+      Nature Route 1
+    </option>
+
+    <option value="nature_2" {% if selected_route == "nature_2" %}selected{% endif %}>
+      Nature Route 2
+    </option>
+
+    <option value="exercise_1" {% if selected_route == "exercise_1" %}selected{% endif %}>
+      Exercise Route 1
+    </option>
+
+    <option value="exercise_2" {% if selected_route == "exercise_2" %}selected{% endif %}>
+      Exercise Route 2
+    </option>
+  </select>
+
+  <label>Search a place:</label>
+  <input name="query" placeholder="Search a place..." value="{{ query }}">
+
+  <button type="submit">Update Map</button>
+</form>
+  </div>
+
+  <div class="map-container">
+    {{ map_html|safe }}
+  </div>
+
+</body>
+</html>

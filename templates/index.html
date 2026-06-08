@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>WanderNTHU</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+#map {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+}
+
+    .info-box {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 1000;
+      background: white;
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+      width: 260px;
+    }
+
+    .info-box h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .info-box p {
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    #searchInput {
+      width: 160px;
+      padding: 6px;
+      margin-top: 8px;
+}
+
+button {
+  padding: 6px 10px;
+  cursor: pointer;
+}
+  </style>
+</head>
+
+<body>
+
+  <div class="info-box">
+    <h2>WanderNTHU</h2>
+    <p><b>Relax Route</b></p>
+    <p>小吃部 → 梅園 → 月涵亭</p>
+    <p>A relaxing walking route around NTHU.</p>
+    <input id="searchInput" type="text" placeholder="Search a place..." />
+    <button onclick="searchPlace()">Search</button>
+  </div>
+
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+  const map = L.map('map').setView([24.793049, 120.993030], 16);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+    const route = [
+    [24.793049, 120.993030],
+    [24.793930, 120.992657],
+    [24.793908, 120.991257],
+    [24.793263, 120.991262],
+    [24.792615, 120.990385],
+    [24.791989, 120.990077]
+  ];
+
+    const names = [
+    "小吃部",
+    "物理館",
+    "桌球館",
+    "梅園入口",
+    "梅亭",
+    "月涵亭"
+  ];
+
+  route.forEach((point, index) => {
+    L.marker(point)
+      .addTo(map)
+      .bindPopup(names[index]);
+  });
+
+  L.polyline(route, {
+    color: 'blue',
+    weight: 6
+  }).addTo(map);
+
+  const coordinates = route
+    .map(p => `${p[1]},${p[0]}`)
+    .join(';');
+
+  const osrmUrl =
+    `https://router.project-osrm.org/route/v1/foot/${coordinates}?overview=full&geometries=geojson`;
+
+  fetch(osrmUrl)
+  .then(response => response.json())
+  .then(data => {
+
+    console.log(data);
+
+    const osrmRoute =
+      data.routes[0].geometry.coordinates;
+
+    const osrmRouteLatLng =
+      osrmRoute.map(coord => [
+        coord[1],
+        coord[0]
+      ]);
+
+// OSRM API is used for route testing and API demonstration.
+// However, the final walking route is manually curated.
+// L.polyline(osrmRouteLatLng, {
+//   color: 'red',
+//   weight: 5
+// }).addTo(map);
+
+  });
+
+  map.fitBounds(route);
+  function searchPlace() {
+    const query = document.getElementById("searchInput").value;
+
+    const url =
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`;
+
+    fetch(url)
+      .then(response => response.json())
+      .then(data => {
+        if (data.length === 0) {
+          alert("Place not found");
+          return;
+        }
+
+        const lat = parseFloat(data[0].lat);
+        const lon = parseFloat(data[0].lon);
+
+        L.marker([lat, lon])
+          .addTo(map)
+          .bindPopup(query)
+          .openPopup();
+
+        map.setView([lat, lon], 18);
+      });
+}
+</script>
+
+</body>
+</html>
