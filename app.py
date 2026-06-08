@@ -1,46 +1,9 @@
 from flask import Flask, render_template, request
 import folium
 import requests
-from math import radians, sin, cos, sqrt, atan2
 from route import routes
 
 app = Flask(__name__)
-
-# 算距離
-def haversine(lat1, lon1, lat2, lon2):
-    R = 6371
-
-    dlat = radians(lat2 - lat1)
-    dlon = radians(lon2 - lon1)
-
-    a = (
-        sin(dlat / 2) ** 2
-        + cos(radians(lat1))
-        * cos(radians(lat2))
-        * sin(dlon / 2) ** 2
-    )
-
-    c = 2 * atan2(sqrt(a), sqrt(1 - a))
-
-    return R * c
-
-
-def route_distance(points):
-    total = 0
-
-    for i in range(len(points) - 1):
-        lat1, lon1 = points[i]
-        lat2, lon2 = points[i + 1]
-
-        total += haversine(
-            lat1, lon1,
-            lat2, lon2
-        )
-
-    return round(total, 2)
-
-
-
 def call_osrm(points):
     coords = ";".join([f"{lon},{lat}" for lat, lon in points])
     url = f"https://router.project-osrm.org/route/v1/foot/{coords}?overview=full&geometries=geojson"
@@ -131,7 +94,13 @@ def index():
     query = request.form.get("query", "")
 
     route_data = routes[selected_route]
-    distance = route_distance(route_data["points"])
+    osrm_data = call_osrm(route_data["points"])
+    osrm_distance = None
+    osrm_duration = None
+
+    if osrm_data and "routes" in osrm_data:
+        osrm_distance = round(osrm_data["routes"][0]["distance"] / 1000, 2)
+        osrm_duration = round(osrm_data["routes"][0]["duration"] / 60)
 
     search_result = None
     if query:
@@ -151,7 +120,8 @@ def index():
         route_data=route_data,
         selected_route=selected_route,
         query=query,
-        distance=distance,
+        osrm_distance=osrm_distance,
+        osrm_duration=osrm_duration,
     )
 
 
