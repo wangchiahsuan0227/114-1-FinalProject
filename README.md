@@ -7,13 +7,11 @@ WanderNTHU is an interactive campus walking guide designed for National Tsing Hu
 ### 🗺 Interactive Route Visualization
 
 * Display walking routes on an interactive OpenStreetMap-based map.
-* Different routes are visualized with route lines and markers.
 * Route information includes:
 
   * Distance
   * Estimated walking time
   * Route description
-  * Steepness indicator
 
 ### 📍 Current Location Detection
 
@@ -29,7 +27,6 @@ WanderNTHU is an interactive campus walking guide designed for National Tsing Hu
   * Exercise
   * Scenic Exploration
 * The system considers the user's current location and recommends the most suitable route.
-* Recommendations are ranked according to route relevance and proximity.
 
 ### 🔎 Place Search
 
@@ -45,7 +42,6 @@ Users can display and filter different campus facilities, including:
 * Water dispensers
 * Bus stops
 * Restrooms
-* Restaurants and food locations
 
 Custom icons are used to improve map readability.
 
