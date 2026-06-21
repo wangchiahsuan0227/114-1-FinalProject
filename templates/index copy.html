@@ -1,107 +1,413 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-TW">
 <head>
-  <meta charset="utf-8">
-  <title>WanderNTHU</title>
-
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-    }
-
-    .info-box {
-      position: absolute;
-      top: 20px;
-      left: 20px;
-      z-index: 9999;
-      background: white;
-      padding: 15px;
-      border-radius: 12px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.25);
-      width: 300px;
-    }
-
-    .info-box h2 {
-      margin-top: 0;
-    }
-
-    select, input, button {
-      margin-top: 8px;
-      padding: 6px;
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    .map-container {
-      width: 100vw;
-      height: 100vh;
-    }
-    .route-stats {
-      margin-top: 10px;
-      padding: 8px;
-      background: #f3f6f4;
-      border-radius: 8px;
-      font-size: 14px;
-    }
-
-    .route-stats p {
-      margin: 4px 0;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WanderNTHU — 清大校園導覽</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { height: 100%; }
+        body {
+            font-family: "PingFang TC", "Noto Sans TC", sans-serif;
+            background: #f0f4f8;
+            color: #1a202c;
+            height: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        header {
+            background: linear-gradient(135deg, #4a148c, #7b1fa2);
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        header h1 { font-size: 1.4rem; font-weight: 700; }
+        header p { font-size: 0.85rem; opacity: 0.85; margin-top: 2px; }
+        .header-decoration {
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .main {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 320px;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            overflow-y: auto;
+            padding: 20px;
+            flex-shrink: 0;
+        }
+        .map-container {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        .map-container iframe,
+        .map-container > div,
+        .map-container .folium-map {
+            width: 100% !important;
+            height: 100% !important;
+            border: none;
+        }
+        .map-container > div {
+            position: absolute !important;
+            inset: 0 !important;
+            padding-bottom: 0 !important;
+        }
+        .map-container iframe {
+            display: block;
+            position: absolute;
+            inset: 0;
+        }
+        .section { margin-bottom: 20px; }
+        .section-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #718096;
+            margin-bottom: 10px;
+        }
+        label { font-size: 0.875rem; font-weight: 600; display: block; margin-bottom: 6px; }
+        select, input[type="text"] {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            background: white;
+        }
+        select:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #7b1fa2;
+            box-shadow: 0 0 0 3px rgba(123, 31, 162, 0.15);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-primary { background: #7b1fa2; color: white; width: 100%; justify-content: center; margin-top: 10px; }
+        .btn-primary:hover { background: #6a1b9a; }
+        .btn-locate { background: #2e7d32; color: white; width: 100%; justify-content: center; margin-top: 8px; }
+        .btn-locate:hover { background: #1b5e20; }
+        .btn-locate:disabled { background: #a5d6a7; cursor: not-allowed; }
+        .filter-actions {
+            margin-bottom: 12px;
+            display: flex;
+            gap: 8px;
+        }
+        .filter-btn {
+            flex: 1;
+            margin-top: 0;
+            padding: 6px 12px;
+            background: #edf2f7;
+            color: #4a5568;
+        }
+        .filter-btn.active {
+            background: #7b1fa2;
+            color: white;
+        }
+        .poi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .poi-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            min-height: 24px;
+        }
+        .poi-item input { width: auto; }
+        .poi-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .poi-icon-badge {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 18px;
+            overflow: hidden;
+        }
+        .poi-icon {
+            width: 12px;
+            height: 12px;
+            object-fit: contain;
+            display: block;
+        }
+        .poi-icon-badge-large {
+            width: 24px;
+            height: 24px;
+            flex-basis: 24px;
+        }
+        .poi-icon-large {
+            width: 18px;
+            height: 18px;
+        }
+        .dot-toilet { background: #CA8EFF; }
+        .dot-store { background: #02C874; }
+        .dot-water { background: #b5e0ff; }
+        .dot-bus { background: #f50002; }
+        .dot-dogs1 { background: #e9c893; }
+        .dot-dogs2 { background: #ffffff; border: 1px solid #e2e8f0; }
+        .card {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 0.85rem;
+        }
+        .card-title { font-weight: 700; margin-bottom: 4px; color: #4a148c; }
+        .card-meta { color: #718096; font-size: 0.8rem; }
+        .recommend-banner {
+            background: linear-gradient(135deg, #e8f5e9, #f3e5f5);
+            border: 1px solid #ce93d8;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+        }
+        .recommend-banner.active {
+            border-color: #7b1fa2;
+            border-width: 2px;
+        }
+        .recommend-banner strong { color: #4a148c; }
+        .nearby-list { list-style: none; margin-top: 8px; }
+        .nearby-list li {
+            padding: 6px 0;
+            border-bottom: 1px solid #edf2f7;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        .nearby-list li:last-child { border-bottom: none; }
+        .distance { color: #718096; font-size: 0.75rem; }
+        .route-info { margin-top: 8px; }
+        .route-info span {
+            display: inline-block;
+            background: #ede7f6;
+            color: #4a148c;
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-right: 6px;
+            margin-top: 4px;
+        }
+        .status { font-size: 0.8rem; color: #718096; margin-top: 6px; min-height: 1.2em; }
+        .status.error { color: #c62828; }
+        .status.success { color: #2e7d32; }
+        form { display: contents; }
+    </style>
 </head>
-
 <body>
+    <header>
+        <div>
+            <h1>WanderNTHU</h1>
+            <p>清大校園導覽 · 根據位置推薦路線</p>
+        </div>
+        <img class="header-decoration" src="{{ url_for('static', filename='icons/牛排.png') }}" alt="牛排裝飾">
+    </header>
 
-  <div class="info-box">
-    <h2>WanderNTHU</h2>
+    <div class="main">
+        <aside class="sidebar">
+            <form method="POST" id="main-form">
+                <input type="hidden" name="user_lat" id="user_lat" value="{{ user_lat or '' }}">
+                <input type="hidden" name="user_lon" id="user_lon" value="{{ user_lon or '' }}">
+                <input type="hidden" name="use_recommendation" id="use_recommendation" value="0">
+                <input type="hidden" name="sort_by" id="sort_by" value="{{ sort_by or 'distance' }}">
 
-    <p><b>{{ route_data.name }}</b></p>
-    <p>{{ route_data.description }}</p>
-    <p>A curated walking route around NTHU.</p>
-  <div class="route-stats">
-    <p>🧭 OSRM Distance: {{ osrm_distance }} km</p>
-    <p>🚶 OSRM Time: {{ osrm_duration }} min</p>
-    <p>⛰ Steepness: {{ route_data.steepness }}</p>
-  </div>
-  <form method="POST">
-  <label>Choose a route:</label>
-  <select name="route">
-    <option value="relax_1" {% if selected_route == "relax_1" %}selected{% endif %}>
-      Relax Route 1
-    </option>
+                {% if top_3_routes %}
+                <div class="section">
+                    <div class="section-title" style="color: #4a148c; font-size: 0.85rem;">📍 為你推薦</div>
+                    <div class="filter-actions">
+                        <button type="button" class="btn filter-btn {{ 'active' if sort_by == 'distance' else '' }}" onclick="document.getElementById('sort_by').value='distance'; document.getElementById('use_recommendation').value='1'; document.getElementById('main-form').submit();">
+                            📏 距離較近
+                        </button>
+                        <button type="button" class="btn filter-btn {{ 'active' if sort_by == 'time' else '' }}" onclick="document.getElementById('sort_by').value='time'; document.getElementById('use_recommendation').value='1'; document.getElementById('main-form').submit();">
+                            ⏱️ 時間較短
+                        </button>
+                    </div>
 
-    <option value="relax_2" {% if selected_route == "relax_2" %}selected{% endif %}>
-      Relax Route 2
-    </option>
+                    {% for r_key in top_3_routes %}
+                    <div class="recommend-banner {{ 'active' if r_key == selected_route else '' }}" style="cursor: pointer; margin-bottom: 8px;" onclick="document.getElementById('route').value='{{ r_key }}'; document.getElementById('use_recommendation').value='0'; document.getElementById('main-form').submit();">
+                        <strong>{{ loop.index }}. {{ routes[r_key].name }}</strong><br>
+                        <span class="distance" style="display: block; margin-top: 4px;">
+                            🚶 至路線最近點: {{ "%.0f"|format(distances_to_start[r_key]) }} m | 
+                            ⏱️ 路線時間: {{ routes[r_key].time }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% elif recommended_route %}
+                <div class="recommend-banner">
+                    <strong>📍 根據你的位置推薦</strong><br>
+                    {{ routes[recommended_route].name }}
+                    <span class="distance">（約 {{ recommend_distance }} 公尺）</span>
+                </div>
+                {% endif %}
 
-    <option value="nature_1" {% if selected_route == "nature_1" %}selected{% endif %}>
-      Nature Route 1
-    </option>
+                <div class="section">
+                    <div class="section-title">定位</div>
+                    <button type="button" class="btn btn-locate" id="locate-btn" onclick="locateUser()">
+                        📍 使用目前位置
+                    </button>
+                    <div class="status" id="locate-status">
+                        {% if user_lat and user_lon %}
+                        <span class="success">已定位：{{ "%.5f"|format(user_lat) }}, {{ "%.5f"|format(user_lon) }}</span>
+                        {% endif %}
+                    </div>
+                </div>
 
-    <option value="nature_2" {% if selected_route == "nature_2" %}selected{% endif %}>
-      Nature Route 2
-    </option>
+                <div class="section">
+                    <div class="section-title">路線選擇</div>
+                    <label for="route">選擇導覽路線</label>
+                    <select name="route" id="route" onchange="document.getElementById('use_recommendation').value='0'; this.form.submit()">
+                        {% for key, r in routes.items() %}
+                        <option value="{{ key }}" {{ 'selected' if key == selected_route else '' }}>
+                            {{ r.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <div class="card route-info" style="margin-top:10px">
+                        <div class="card-title">{{ route_data.name }}</div>
+                        <div class="card-meta">{{ route_data.description }}</div>
+                        {% if osrm_distance %}
+                        <div style="margin-top:8px">
+                            <span>🚶 {{ osrm_distance }} km</span>
+                            <span>⏱ {{ osrm_duration }} 分鐘</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
 
-    <option value="exercise_1" {% if selected_route == "exercise_1" %}selected{% endif %}>
-      Exercise Route 1
-    </option>
+                <div class="section">
+                    <div class="section-title">設施圖層</div>
+                    <div class="poi-grid">
+                        <label class="poi-item">
+                            <input type="checkbox" name="poi_types" value="toilet" {{ 'checked' if 'toilet' in show_pois else '' }} onchange="this.form.submit()">
+                            <span class="poi-icon-badge dot-toilet">
+                                <img class="poi-icon" src="{{ url_for('static', filename='icons/' ~ poi_types['toilet'].icon_file) }}" alt="廁所">
+                            </span> 廁所
+                        </label>
+                        <label class="poi-item">
+                            <input type="checkbox" name="poi_types" value="convenience_store" {{ 'checked' if 'convenience_store' in show_pois else '' }} onchange="this.form.submit()">
+                            <span class="poi-icon-badge dot-store">
+                                <img class="poi-icon" src="{{ url_for('static', filename='icons/' ~ poi_types['convenience_store'].icon_file) }}" alt="便利商店">
+                            </span> 便利商店
+                        </label>
+                        <label class="poi-item">
+                            <input type="checkbox" name="poi_types" value="drinking_water" {{ 'checked' if 'drinking_water' in show_pois else '' }} onchange="this.form.submit()">
+                            <span class="poi-icon-badge dot-water">
+                                <img class="poi-icon" src="{{ url_for('static', filename='icons/' ~ poi_types['drinking_water'].icon_file) }}" alt="飲水機">
+                            </span> 飲水機
+                        </label>
+                        <label class="poi-item">
+                            <input type="checkbox" name="poi_types" value="bus_stop" {{ 'checked' if 'bus_stop' in show_pois else '' }} onchange="this.form.submit()">
+                            <span class="poi-icon-badge dot-bus">
+                                <img class="poi-icon" src="{{ url_for('static', filename='icons/' ~ poi_types['bus_stop'].icon_file) }}" alt="校巴站">
+                            </span> 校巴站
+                        </label>
+                        <label class="poi-item">
+                            <input type="checkbox" name="poi_types" value="dogs1" {{ 'checked' if 'dogs1' in show_pois else '' }} onchange="this.form.submit()">
+                            <span class="poi-icon-badge poi-icon-badge-large dot-dogs1">
+                                <img class="poi-icon poi-icon-large" src="{{ url_for('static', filename='icons/' ~ poi_types['dogs1'].icon_file) }}" alt="校狗巧巧">
+                            </span> 巧巧
+                        </label>
+                        <label class="poi-item">
+                            <input type="checkbox" name="poi_types" value="dogs2" {{ 'checked' if 'dogs2' in show_pois else '' }} onchange="this.form.submit()">
+                            <span class="poi-icon-badge poi-icon-badge-large dot-dogs2">
+                                <img class="poi-icon poi-icon-large" src="{{ url_for('static', filename='icons/' ~ poi_types['dogs2'].icon_file) }}" alt="校狗牛排">
+                            </span> 牛排
+                        </label>
+                    </div>
+                </div>
 
-    <option value="exercise_2" {% if selected_route == "exercise_2" %}selected{% endif %}>
-      Exercise Route 2
-    </option>
-  </select>
+                {% if nearby_pois %}
+                <div class="section">
+                    <div class="section-title">附近設施</div>
+                    <ul class="nearby-list">
+                        {% for poi_type, poi in nearby_pois.items() %}
+                        <li>
+                            <span>{{ poi_types[poi_type].label }} · {{ poi.name }}</span>
+                            <span class="distance">{{ poi.distance_m }}m</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
 
-  <label>Search a place:</label>
-  <input name="query" placeholder="Search a place..." value="{{ query }}">
+                <div class="section">
+                    <div class="section-title">地點搜尋</div>
+                    <label for="query">Nominatim 搜尋</label>
+                    <input type="text" name="query" id="query" value="{{ query }}" placeholder="例如：National Tsing Hua University">
+                    <button type="submit" class="btn btn-primary">🔍 搜尋</button>
+                </div>
+            </form>
+        </aside>
 
-  <button type="submit">Update Map</button>
-</form>
-  </div>
+        <div class="map-container">
+            {{ map_html | safe }}
+        </div>
+    </div>
 
-  <div class="map-container">
-    {{ map_html|safe }}
-  </div>
+    <script>
+        function locateUser() {
+            const btn = document.getElementById('locate-btn');
+            const status = document.getElementById('locate-status');
 
+            if (!navigator.geolocation) {
+                status.innerHTML = '<span class="error">此瀏覽器不支援定位功能</span>';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '⏳ 定位中...';
+            status.innerHTML = '正在取得你的位置...';
+
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    document.getElementById('user_lat').value = pos.coords.latitude;
+                    document.getElementById('user_lon').value = pos.coords.longitude;
+                    document.getElementById('use_recommendation').value = '1';
+                    document.getElementById('main-form').submit();
+                },
+                function(err) {
+                    btn.disabled = false;
+                    btn.textContent = '📍 使用目前位置';
+                    const messages = {
+                        1: '定位被拒絕，請允許瀏覽器存取位置',
+                        2: '無法取得位置資訊',
+                        3: '定位請求逾時，請再試一次',
+                    };
+                    status.innerHTML = '<span class="error">' + (messages[err.code] || '定位失敗') + '</span>';
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+    </script>
 </body>
 </html>
